@@ -1,0 +1,20 @@
+<AuthorizeView>
+    <Authorized>
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/notes">Notes</a>
+            <span>Signed in as @context.User.Identity?.Name</span>
+            <form method="post" action="/account/logout">
+                <AntiforgeryToken />
+                <button type="submit">Log out</button>
+            </form>
+        </nav>
+    </Authorized>
+    <NotAuthorized>
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/account/login">Log in</a>
+            <a href="/account/register">Register</a>
+        </nav>
+    </NotAuthorized>
+</AuthorizeView>

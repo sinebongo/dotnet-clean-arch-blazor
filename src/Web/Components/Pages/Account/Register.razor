@@ -1,0 +1,85 @@
+@page "/account/register"
+@using CleanArch.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager Navigation
+
+<PageTitle>Register</PageTitle>
+
+<h1>Create an account</h1>
+
+<EditForm Model="Input" FormName="register" OnValidSubmit="RegisterAsync" method="post">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div>
+        <label>Display name</label>
+        <InputText @bind-Value="Input.DisplayName" />
+    </div>
+    <div>
+        <label>Email</label>
+        <InputText @bind-Value="Input.Email" />
+    </div>
+    <div>
+        <label>Password</label>
+        <InputText type="password" @bind-Value="Input.Password" />
+    </div>
+
+    @if (_errors.Count > 0)
+    {
+        <ul class="error">
+            @foreach (var err in _errors)
+            {
+                <li>@err</li>
+            }
+        </ul>
+    }
+
+    <button type="submit">Register</button>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = new();
+
+    private readonly List<string> _errors = new();
+
+    private async Task RegisterAsync()
+    {
+        var user = new ApplicationUser
+        {
+            UserName = Input.Email,
+            Email = Input.Email,
+            DisplayName = Input.DisplayName,
+        };
+
+        var result = await UserManager.CreateAsync(user, Input.Password);
+
+        if (result.Succeeded)
+        {
+            await SignInManager.SignInAsync(user, isPersistent: true);
+            Navigation.NavigateTo("/", forceLoad: true);
+        }
+        else
+        {
+            _errors.Clear();
+            _errors.AddRange(result.Errors.Select(e => e.Description));
+        }
+    }
+
+    private sealed class InputModel
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string DisplayName { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.MinLength(8)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

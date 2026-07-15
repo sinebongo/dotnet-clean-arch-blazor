@@ -1,0 +1,69 @@
+@page "/notes"
+@attribute [Authorize]
+@using CleanArch.Application.Common.Models
+@using CleanArch.Application.Notes.Commands.CreateNote
+@using CleanArch.Application.Notes.Queries.GetNotes
+@using MediatR
+@inject ISender Sender
+@rendermode InteractiveServer
+
+<PageTitle>Notes</PageTitle>
+
+<h1>Notes</h1>
+
+<EditForm Model="_form" OnValidSubmit="CreateAsync">
+    <DataAnnotationsValidator />
+    <InputText @bind-Value="_form.Title" placeholder="Title" />
+    <InputTextArea @bind-Value="_form.Content" placeholder="Content" />
+    <button type="submit">Add note</button>
+</EditForm>
+
+@if (_notes is null)
+{
+    <p>Loading…</p>
+}
+else if (_notes.Count == 0)
+{
+    <p>No notes yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var note in _notes)
+        {
+            <li>
+                <strong>@note.Title</strong> — @note.Content
+                <em>(@note.Created.ToLocalTime().ToString("g"))</em>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<NoteDto>? _notes;
+    private readonly FormModel _form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _notes = await Sender.Send(new GetNotesQuery());
+    }
+
+    private async Task CreateAsync()
+    {
+        await Sender.Send(new CreateNoteCommand(_form.Title, _form.Content));
+        _form.Title = string.Empty;
+        _form.Content = string.Empty;
+        await LoadAsync();
+    }
+
+    private sealed class FormModel
+    {
+        public string Title { get; set; } = string.Empty;
+        public string Content { get; set; } = string.Empty;
+    }
+}
